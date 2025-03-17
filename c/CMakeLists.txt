@@ -79,10 +79,10 @@ add_test(NAME MPI_TEST COMMAND ./check_output.sh ./mpi_test 1e-13 4.5e-5 )
 ## Compile the MPI ODOS version
 ############################################################
 add_executable(mpi_odos miniWeather_mpi_odos.cpp)
-set_target_properties(mpi_odos PROPERTIES COMPILE_FLAGS "${EXE_DEFS}")
+set_target_properties(mpi_odos PROPERTIES COMPILE_FLAGS "${EXE_DEFS} ${ODOS_FLAGS}")
 
 add_executable(mpi_odos_test miniWeather_mpi_odos.cpp)
-set_target_properties(mpi_odos_test PROPERTIES COMPILE_FLAGS "${TEST_DEFS}")
+set_target_properties(mpi_odos_test PROPERTIES COMPILE_FLAGS "${TEST_DEFS} ${ODOS_FLAGS}")
 
 if (NOT ("${LDFLAGS}" STREQUAL "") )
   target_link_libraries(mpi_odos      "${LDFLAGS}")
