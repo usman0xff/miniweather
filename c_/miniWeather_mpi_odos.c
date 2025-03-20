@@ -27,7 +27,7 @@ const double zlen      = 1.e4;    //Length of the domain in the z-direction (met
 const double hv_beta   = 0.05;    //How strong to diffuse the solution: hv_beta \in [0:1]
 const double cfl       = 1.50;    //"Courant, Friedrichs, Lewy" number (for numerical stability)
 const double max_speed = 450;     //Assumed maximum wave speed during the simulation (speed of sound + speed of wind) (meter / sec)
-const float dratio  = 0.75f;      //dpu-to-host ratio
+const float dratio  = 0.5f;      //dpu-to-host ratio
 const int hs        = 2;          //"Halo" size: number of cells beyond the MPI tasks's domain needed for a full "stencil" of information for reconstruction
 const int sten_size = 4;          //Size of the stencil used for interpolation
 
@@ -265,14 +265,48 @@ void distribute(double *state, double *statedl, double* stateh, double* statedr)
 ///////////////////////////////////////////////////////////////////////////////////////
 // THE MAIN PROGRAM STARTS HERE
 ///////////////////////////////////////////////////////////////////////////////////////
-void printify(int myrank) {
-	if (myrank == 0) puts("hola!");
-}
+
+struct profiler {
+  double halo_x_mpi;
+  double halo_x_omp;
+  double halo_x_wait;
+  double tend_x;
+  double tend_x_launch;
+  double tend_x_host;
+  double tend_x_wait;
+  double halo_tend_z;
+  double halo_tend_z_launch;
+  double halo_tend_z_host;
+  double halo_tend_z_wait;
+  double compute;
+  double compute_launch;
+  double compute_host;
+  double compute_wait;
+};
+
+struct profiler prof;
 
 int main(int argc, char **argv) {
 
   init( &argc , &argv );
 
+  if (mainproc) {
+    prof.halo_x_mpi = 0;
+	prof.halo_x_omp = 0;
+	prof.halo_x_wait = 0;
+	prof.tend_x = 0;
+	prof.tend_x_launch = 0;
+	prof.tend_x_host = 0;
+	prof.tend_x_wait = 0;
+	prof.halo_tend_z = 0;
+	prof.halo_tend_z_launch = 0;
+	prof.halo_tend_z_host = 0;
+	prof.halo_tend_z_wait = 0;
+	prof.compute = 0;
+	prof.compute_launch = 0;
+	prof.compute_host = 0;
+	prof.compute_wait = 0;
+  }
 #pragma omp target
   puts("meow");
   //Initial reductions for mass, kinetic energy, and total energy
@@ -323,21 +357,6 @@ int main(int argc, char **argv) {
 #pragma omp target update to(recvbuf_l[0:NUM_VARS*hs*nz])
 #pragma omp target update to(recvbuf_r[0:NUM_VARS*hs*nz])
 
-if (myrank == 0) printf("init statedl %09x %d\n", (long)statedl, statedl[0]);
-#pragma omp target map(to:myrank)
-{
-  printify(myrank);
-  if (myrank == 0) printf("init statedl %09x %d\n", (long)statedl, statedl[0]);
-  //if (myrank == 0) printf("statedl %09x %d", (long)statedl, statedl[0]);
-}
-  //return 0;
-
-//#pragma omp target
-{
-//	puts("dpu meow");
-  //if (myrank == 0) printf(" initially, set halo z 0x%09x\n", statedl);
-  //if (myrank == 0) printf(" initially, set halo z \n");
-}
 
 
   ////////////////////////////////////////////////////
@@ -353,7 +372,7 @@ if (myrank == 0) printf("init statedl %09x %d\n", (long)statedl, statedl[0]);
                      &statedr,&state_tmpdr,&fluxdr,&tenddr, dt);
     //Inform the user
 #ifndef NO_INFORM
-    if (mainproc) { printf( "Elapsed Time: %lf / %lf\n", etime , sim_time ); }
+    //if (mainproc) { printf( "Elapsed Time: %lf / %lf\n", etime , sim_time ); }
 #endif
     //Update the elapsed time and output counter
     etime = etime + dt;
@@ -378,6 +397,22 @@ if (myrank == 0) printf("init statedl %09x %d\n", (long)statedl, statedl[0]);
   if (mainproc) {
     printf( "d_mass: %le\n" , (mass - mass0)/mass0 );
     printf( "d_te:   %le\n" , (te   - te0  )/te0   );
+
+	puts("profile...");
+	printf("  halo x mpi: %f seconds\n", prof.halo_x_mpi);
+	printf("  halo x omp: %f seconds\n", prof.halo_x_omp);
+	printf("  tend x    : %f seconds\n", prof.tend_x    );
+	printf("    launch: %f seconds\n", prof.tend_x_launch);
+	printf("    host  : %f seconds\n", prof.tend_x_host);
+	printf("    wait  : %f seconds\n", prof.tend_x_wait);
+	printf("  halo tend z: %f seconds\n", prof.halo_tend_z);
+	printf("    launch: %f seconds\n", prof.halo_tend_z_launch);
+	printf("    host  : %f seconds\n", prof.halo_tend_z_host);
+	printf("    wait  : %f seconds\n", prof.halo_tend_z_wait);
+	printf("  compute: %f seconds\n", prof.compute);
+	printf("    launch: %f seconds\n", prof.compute_launch);
+	printf("    host  : %f seconds\n", prof.compute_host);
+	printf("    wait  : %f seconds\n", prof.compute_wait);
   }
 #pragma omp target exit  data map(delete:statedl[0:NUM_VARS*(nz+2*hs)*(nxdl+2*hs)])
 #pragma omp target exit  data map(delete:statedr[0:NUM_VARS*(nz+2*hs)*(nxdr+2*hs)])
@@ -523,6 +558,7 @@ void semi_discrete_step( double **state_inith  , double **state_forcingh  , doub
 						 ) {
   int i, k, ll, inds, indt, indw;
   double x, z, wpert, dist, x0, z0, xrad, zrad, amp;
+  double t_tmp, t_tmp_;
 double *state_initdl_ = *state_initdl;
 double *state_initdr_ = *state_initdr;
 double *state_outdl_ = *state_outdl;
@@ -546,10 +582,14 @@ double *recvbuf_r_ = recvbuf_r;
   if        (dir == DIR_X) {
 
     //Set the halo values for this MPI task's fluid state in the x-direction
+    if (mainproc) t_tmp = MPI_Wtime();
 #pragma omp target map(to:nxdl,nxdr,nz,hs,nranks,left_rank,right_rank)
     set_halo_values_x(state_forcingdl_, state_forcingdr_, nxdl, nxdr, nz, hs, nranks, left_rank, right_rank,
                       sendbuf_l_, sendbuf_r_, recvbuf_l_, recvbuf_r_);
-
+    if (mainproc) {
+      prof.halo_x_mpi += MPI_Wtime() - t_tmp;
+	  t_tmp = MPI_Wtime();
+	}
 #if 0 // send separately or pack/uncpack
     for (int var = 0; var < NUM_VARS; ++var) {
       for (int i = 0; i < nz+2*hs; ++i) {
@@ -644,15 +684,35 @@ double *recvbuf_r_ = recvbuf_r;
 	}
 #endif // send separately or pack/uncpack
 #pragma omp taskwait
+    if (mainproc) {
+      prof.halo_x_omp += MPI_Wtime() - t_tmp;
+	  t_tmp = MPI_Wtime();
+	}
     //Compute the time tendencies for the fluid state in the x-direction
 #pragma omp target nowait
 {
     compute_tendencies_x(state_forcingdl_,fluxdl_,tenddl_,dt,nxdl, nz, hs, hy_dens_cell_, hy_dens_theta_cell_);
     compute_tendencies_x(state_forcingdr_,fluxdr_,tenddr_,dt,nxdr, nz, hs, hy_dens_cell_, hy_dens_theta_cell_);
 }
+    if (mainproc) {
+      prof.tend_x_launch += MPI_Wtime() - t_tmp;
+      t_tmp_ = MPI_Wtime();
+	}
     compute_tendencies_x(*state_forcingh, *fluxh, *tendh, dt,nxh, nz, hs, hy_dens_cell_, hy_dens_theta_cell_ );
-
+    if (mainproc) {
+      prof.tend_x_host += MPI_Wtime() - t_tmp_;
+      t_tmp_ = MPI_Wtime();
+	}
+#pragma omp taskwait
+    if (mainproc) {
+      prof.tend_x_wait += MPI_Wtime() - t_tmp_;
+      prof.tend_x      += MPI_Wtime() - t_tmp;
+	  t_tmp = MPI_Wtime();
+	}
   } else if (dir == DIR_Z) {
+    if (mainproc) {
+	  t_tmp = MPI_Wtime();
+	}
 #pragma omp target map(to:nxdl,nxdr,myrank) nowait
 {
     //Set the halo values for this MPI task's fluid state in the z-direction
@@ -664,16 +724,32 @@ double *recvbuf_r_ = recvbuf_r;
     compute_tendencies_z(state_forcingdr_,fluxdr_,tenddr_,dt,nxdr, nz, hs,
                          hy_dens_int_, hy_dens_theta_int_, hy_pressure_int_);
 }
+    if (mainproc) {
+      prof.halo_tend_z_launch += MPI_Wtime() - t_tmp;
+      t_tmp_ = MPI_Wtime();
+	}
     set_halo_values_z(*state_forcingh,  nxh, nz, hs, hy_dens_cell_ );
 
     compute_tendencies_z(*state_forcingh ,*fluxh ,*tendh ,dt,nxh, nz, hs,
                          hy_dens_int_, hy_dens_theta_int_, hy_pressure_int_);
-  }
+    if (mainproc) {
+      prof.halo_tend_z_host += MPI_Wtime() - t_tmp_;
+      t_tmp_ = MPI_Wtime();
+	}
 #pragma omp taskwait
+    if (mainproc) {
+      prof.halo_tend_z_wait += MPI_Wtime() - t_tmp_;
+      prof.halo_tend_z      += MPI_Wtime() - t_tmp;
+	  t_tmp = MPI_Wtime();
+	}
+  }
   /////////////////////////////////////////////////
   // TODO: THREAD ME
   /////////////////////////////////////////////////
   //Apply the tendencies to the fluid state
+  if (mainproc) {
+    t_tmp  = MPI_Wtime();
+  }
 #pragma omp target nowait // TODO
 {
   for (ll=0; ll<NUM_VARS; ll++) {
@@ -704,6 +780,13 @@ double *recvbuf_r_ = recvbuf_r;
     }
   }
 } /* omp target */
+  if (mainproc) {
+    prof.compute_launch += MPI_Wtime() - t_tmp;
+  }
+
+  if (mainproc) {
+    t_tmp_  = MPI_Wtime();
+  }
   for (ll=0; ll<NUM_VARS; ll++) {
     for (k=0; k<nz; k++) {
       for (i=0; i<nxh; i++) {
@@ -718,7 +801,15 @@ double *recvbuf_r_ = recvbuf_r;
       }
     }
   }
+  if (mainproc) {
+    prof.compute_host += MPI_Wtime() - t_tmp_;
+    t_tmp_ = MPI_Wtime();
+  }
 #pragma omp taskwait
+  if (mainproc) {
+    prof.compute_wait += MPI_Wtime() - t_tmp_;
+    prof.compute      += MPI_Wtime() - t_tmp;
+  }
 }
 
 
@@ -881,7 +972,7 @@ void do_mpi(double *statedl, double *statedr, int nxdl, int nxdr, int nz, int hs
 
 	//puts("wait..");
     //Wait for receives to finish
-    //ierr = MPI_Waitall(2,req_r,MPI_STATUSES_IGNORE); // FIXME
+    ierr = MPI_Waitall(2,req_r,MPI_STATUSES_IGNORE); // FIXME
 	//puts("done!");
 
     //Unpack the receive buffers
@@ -895,7 +986,7 @@ void do_mpi(double *statedl, double *statedr, int nxdl, int nxdr, int nz, int hs
     }
 
     //Wait for sends to finish
-    //ierr = MPI_Waitall(2,req_s,MPI_STATUSES_IGNORE); // FIXME
+    ierr = MPI_Waitall(2,req_s,MPI_STATUSES_IGNORE); // FIXME
 }
 
 //#pragma omp declare target
