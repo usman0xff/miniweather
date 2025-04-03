@@ -313,7 +313,7 @@ int main(int argc, char **argv) {
   reductions(mass0,te0);
 
   //Output the initial state
-  //if (output_freq >= 0) output(state,etime); FIXME
+  if (output_freq >= 0) output(state,etime); // FIXME
 
   // distribute all data to buffers
   distribute(state, statedl, stateh, statedr);
@@ -383,7 +383,7 @@ int main(int argc, char **argv) {
       gather(state, statedl, stateh, statedr);
 
       output_counter = output_counter - output_freq;
-      //output(state,etime);
+      output(state,etime);
     }
   }
   if (mainproc) {
@@ -1367,10 +1367,8 @@ void output( double *state , double etime ) {
 
   //If the elapsed time is zero, create the file. Otherwise, open the file
   if (etime == 0) {
-    puts("nc create...");
   	  //Create the file
     ncwrap( ncmpi_create( MPI_COMM_WORLD , "output.nc" , NC_CLOBBER , MPI_INFO_NULL , &ncid ) , __LINE__ );
-	puts("nc create done!");
     //Create the dimensions
     ncwrap( ncmpi_def_dim( ncid , "t" , (MPI_Offset) NC_UNLIMITED , &t_dimid ) , __LINE__ );
     ncwrap( ncmpi_def_dim( ncid , "x" , (MPI_Offset) nx_glob      , &x_dimid ) , __LINE__ );
@@ -1413,7 +1411,6 @@ void output( double *state , double etime ) {
   //Write the grid data to file with all the processes writing collectively
   st3[0] = num_out; st3[1] = k_beg; st3[2] = i_beg;
   ct3[0] = 1      ; ct3[1] = nz   ; ct3[2] = nx   ;
-  puts("nc put");
   ncwrap( ncmpi_put_vara_double_all( ncid ,  dens_varid , st3 , ct3 , dens  ) , __LINE__ );
   ncwrap( ncmpi_put_vara_double_all( ncid ,  uwnd_varid , st3 , ct3 , uwnd  ) , __LINE__ );
   ncwrap( ncmpi_put_vara_double_all( ncid ,  wwnd_varid , st3 , ct3 , wwnd  ) , __LINE__ );
