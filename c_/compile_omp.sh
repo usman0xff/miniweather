@@ -1,15 +1,15 @@
 # usage: sh compile.sh app.c
 
-APP=$1
-CLANG=/global/scratch/users/uthmanhere/odos_old/odos/bin/clang-16
+#APP=$1
+CLANG=/global/home/users/mbenito/scratch/odos/ODOS/install/bin/clang
 
 
-OMPI=/global/scratch/users/uthmanhere/ompi/ompi_x86_64/install/
+OMPI=/global/home/users/mbenito/scratch/odos/ompi-x86_64/install
 
 CC=${OMPI}/bin/mpicc
 INC=${OMPI}/include
 
-OUT=${APP%.c*}
+#OUT=${APP%.c*}
 
 NX=16384
 NZ=8192
@@ -22,12 +22,12 @@ MACROS="-D_NX=${NX} -D_NZ=${NZ} -D_SIM_TIME=${SIM_TIME} -D_OUT_FREQ=${OUT_FREQ} 
 export BLUEFIELD_SYSROOT=/global/software/centos-8.x86_64/modules/tools/gcc-arm/8.3/aarch64-linux-gnu/libc
 export BLUEFIELD_GCC_TOOLCHAIN=/global/software/centos-8.x86_64/modules/tools/gcc-arm/8.3
 
-PARALLEL_NETCDF=$HOME/opt/pnetcdf/
+PARALLEL_NETCDF=/global/home/users/mbenito/opt/pnetcdf-x86_64
 
 set -x
-OMPI_CC=$CLANG $CC ${MACROS} -I${INC} $APP -o $OUT -fopenmp -fopenmp-targets=aarch64-unknown-linux \
+OMPI_CC=$CLANG $CC ${MACROS} -I${INC} miniWeather_mpi_odos_omp.c -o miniWeather_mpi_odos_omp -fopenmp -fopenmp-targets=aarch64-unknown-linux \
 	-I${PARALLEL_NETCDF}/include -L${PARALLEL_NETCDF}/lib -lpnetcdf  -lm
-OMPI_CC=$CLANG $CC ${MACROS} -I${INC} $APP -o ${OUT}_plain -fopenmp \
+OMPI_CC=$CLANG $CC ${MACROS} -I${INC} miniWeather_mpi_omp.c -o miniWeather_mpi_omp -fopenmp \
 	-I${PARALLEL_NETCDF}/include -L${PARALLEL_NETCDF}/lib -lpnetcdf -lm
 
 set +x
