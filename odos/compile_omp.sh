@@ -1,7 +1,7 @@
 # usage: sh compile.sh app.c
 
 #APP=$1
-CLANG=/global/home/users/mbenito/scratch/odos/ODOS/install/bin/clang
+CLANG=/global/home/users/mbenito/scratch/odos/ODOS/install/bin/clang 
 
 
 OMPI=/global/home/users/mbenito/scratch/odos/ompi-x86_64/install
