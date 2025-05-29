@@ -29,7 +29,7 @@ const double zlen      = 1.e4;    //Length of the domain in the z-direction (met
 const double hv_beta   = 0.05;    //How strong to diffuse the solution: hv_beta \in [0:1]
 const double cfl       = 1.50;    //"Courant, Friedrichs, Lewy" number (for numerical stability)
 const double max_speed = 450;     //Assumed maximum wave speed during the simulation (speed of sound + speed of wind) (meter / sec)
-const float dratio  = 0.4;      //dpu-to-host ratio
+float dratio  = 0.4;      //dpu-to-host ratio
 const int hs        = 2;          //"Halo" size: number of cells beyond the MPI tasks's domain needed for a full "stencil" of information for reconstruction
 const int sten_size = 4;          //Size of the stencil used for interpolation
 
@@ -295,6 +295,18 @@ struct profiler {
 struct profiler prof;
 
 int main(int argc, char **argv) {
+
+  if (argc < 2) {
+    puts("error! please provide dratio argument: ./miniweather 0.325");
+    return -1;
+  }
+
+  dratio = atof(argv[1]);
+
+  if (dratio > 1 || dratio < 0) {
+    puts("error! dratio provided out of range. Should be between 0 and 1");
+    return -1;
+  }
 
   init( &argc , &argv );
 
@@ -1189,6 +1201,7 @@ void init( int *argc , char ***argv ) {
     printf( "dx,dz           : %5.3lf %5.3lf\n",dx,dz);
     printf( "dt              : %0.5lf\n",dt);
     puts("----------------------------------------");
+	printf( "ratio      :  %0.5f\n", dratio);
 	printf( "state      : %5d [%5d+2*%d] x %5d [%5d+2*%d] x %d\n",     nx  +2*hs, nx,   hs, nz+2*hs, nz, hs, NUM_VARS);
 	printf( "state host : %5d [%5d+2*%d] x %5d [%5d+2*%d] x %d\n",     nxh +2*hs, nxh,  hs, nz+2*hs, nz, hs, NUM_VARS);
 	printf( "state  dpu : %5d [%5d+2*%d] x %5d [%5d+2*%d] x %d x 2\n", nxdl+2*hs, nxdl, hs, nz+2*hs, nz, hs, NUM_VARS);
