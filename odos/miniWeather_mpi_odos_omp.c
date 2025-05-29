@@ -315,14 +315,6 @@ int main(int argc, char **argv) {
 	prof.compute_host = 0;
 	prof.compute_wait = 0;
   }
-#pragma omp target
-  puts("meow");
-  //Initial reductions for mass, kinetic energy, and total energy
-  reductions(mass0,te0);
-  if (mainproc) {
-    printf( "d_mass: %le\n" , (*mass - *mass0)/ *mass0 );
-    printf( "d_te:   %le\n" , (*te   - *te0  )/ *te0   );
-  }
 
   //Output the initial state
   if (output_freq >= 0) output(state,etime); // FIXME
@@ -400,7 +392,7 @@ int main(int argc, char **argv) {
     }
   }
   if (mainproc) {
-	  printf("> time: %f seconds\n", MPI_Wtime() - t_start);
+	  printf(">> time: %0.3f seconds\n", MPI_Wtime() - t_start);
   }
 
   //Final reductions for mass, kinetic energy, and total energy
@@ -410,24 +402,27 @@ int main(int argc, char **argv) {
   reductions(mass,te);
 
   if (mainproc) {
-    printf( "d_mass: %le\n" , (*mass - *mass0)/ *mass0 );
-    printf( "d_te:   %le\n" , (*te   - *te0  )/ *te0   );
+    //printf( "d_mass: %le\n" , (*mass - *mass0)/ *mass0 );
+    //printf( "d_te:   %le\n" , (*te   - *te0  )/ *te0   );
 
-	puts("profile...");
-	printf("  halo x mpi: %f seconds\n", prof.halo_x_mpi);
-	printf("  halo x omp: %f seconds\n", prof.halo_x_omp);
-	printf("  tend x    : %f seconds\n", prof.tend_x    );
-	printf("    launch: %f seconds\n", prof.tend_x_launch);
-	printf("    host  : %f seconds\n", prof.tend_x_host);
-	printf("    wait  : %f seconds\n", prof.tend_x_wait);
-	printf("  halo tend z: %f seconds\n", prof.halo_tend_z);
-	printf("    launch: %f seconds\n", prof.halo_tend_z_launch);
-	printf("    host  : %f seconds\n", prof.halo_tend_z_host);
-	printf("    wait  : %f seconds\n", prof.halo_tend_z_wait);
-	printf("  compute: %f seconds\n", prof.compute);
-	printf("    launch: %f seconds\n", prof.compute_launch);
-	printf("    host  : %f seconds\n", prof.compute_host);
-	printf("    wait  : %f seconds\n", prof.compute_wait);
+	puts("----------------------------------------");
+	puts("Profile");
+	puts("-------");
+	printf("  halo x mpi  : %10.3f seconds\n", prof.halo_x_mpi);
+	printf("  halo x omp  : %10.3f seconds\n", prof.halo_x_omp);
+	printf("  tend x      : %10.3f seconds\n", prof.tend_x    );
+	printf("    launch        : %10.3f seconds\n", prof.tend_x_launch);
+	printf("    host          : %10.3f seconds\n", prof.tend_x_host);
+	printf("    wait          : %10.3f seconds\n", prof.tend_x_wait);
+	printf("  halo tend z : %10.3f seconds\n", prof.halo_tend_z);
+	printf("    launch        : %10.3f seconds\n", prof.halo_tend_z_launch);
+	printf("    host          : %10.3f seconds\n", prof.halo_tend_z_host);
+	printf("    wait          : %10.3f seconds\n", prof.halo_tend_z_wait);
+	printf("  compute     : %10.3f seconds\n", prof.compute);
+	printf("    launch        : %10.3f seconds\n", prof.compute_launch);
+	printf("    host          : %10.3f seconds\n", prof.compute_host);
+	printf("    wait          : %10.3f seconds\n", prof.compute_wait);
+	puts("----------------------------------------");
   }
 #pragma omp target exit  data map(delete:statedl[0:NUM_VARS*(nz+2*hs)*(nxdl+2*hs)])
 #pragma omp target exit  data map(delete:statedr[0:NUM_VARS*(nz+2*hs)*(nxdr+2*hs)])
