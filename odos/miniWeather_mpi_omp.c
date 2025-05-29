@@ -198,32 +198,34 @@ int main(int argc, char **argv) {
     }
   }
   if (mainproc) {
-	  printf("> time: %f seconds\n", MPI_Wtime() - t_start);
+    printf(">> time: %0.3f seconds\n", MPI_Wtime() - t_start);
   }
 
   //Final reductions for mass, kinetic energy, and total energy
   reductions(mass,te);
 
   if (mainproc) {
-    printf( "d_mass: %le\n" , (*mass - *mass0)/ *mass0 );
-    printf( "d_te:   %le\n" , (*te   - *te0  )/ *te0   );
+    //printf( "d_mass: %le\n" , (*mass - *mass0)/ *mass0 );
+    //printf( "d_te:   %le\n" , (*te   - *te0  )/ *te0   );
 
-	puts("profile...");
-	printf("  halo x mpi: %f seconds\n", prof.halo_x_mpi);
-	printf("  halo x omp: %f seconds\n", prof.halo_x_omp);
-	printf("  tend x    : %f seconds\n", prof.tend_x    );
-	printf("    launch: %f seconds\n", prof.tend_x_launch);
-	printf("    host  : %f seconds\n", prof.tend_x_host);
-	printf("    wait  : %f seconds\n", prof.tend_x_wait);
-	printf("  halo tend z: %f seconds\n", prof.halo_tend_z);
-	printf("    launch: %f seconds\n", prof.halo_tend_z_launch);
-	printf("    host  : %f seconds\n", prof.halo_tend_z_host);
-	printf("    wait  : %f seconds\n", prof.halo_tend_z_wait);
-	printf("  compute: %f seconds\n", prof.compute);
-	printf("    launch: %f seconds\n", prof.compute_launch);
-	printf("    host  : %f seconds\n", prof.compute_host);
-	printf("    wait  : %f seconds\n", prof.compute_wait);
-
+	puts("----------------------------------------");
+	puts("Profile");
+	puts("-------");
+	printf("  halo x mpi  : %10.3f seconds\n", prof.halo_x_mpi);
+	printf("  halo x omp  : %10.3f seconds\n", prof.halo_x_omp);
+	printf("  tend x      : %10.3f seconds\n", prof.tend_x    );
+	printf("    launch        : %10.3f seconds\n", prof.tend_x_launch);
+	printf("    host          : %10.3f seconds\n", prof.tend_x_host);
+	printf("    wait          : %10.3f seconds\n", prof.tend_x_wait);
+	printf("  halo tend z : %10.3f seconds\n", prof.halo_tend_z);
+	printf("    launch        : %10.3f seconds\n", prof.halo_tend_z_launch);
+	printf("    host          : %10.3f seconds\n", prof.halo_tend_z_host);
+	printf("    wait          : %10.3f seconds\n", prof.halo_tend_z_wait);
+	printf("  compute     : %10.3f seconds\n", prof.compute);
+	printf("    launch        : %10.3f seconds\n", prof.compute_launch);
+	printf("    host          : %10.3f seconds\n", prof.compute_host);
+	printf("    wait          : %10.3f seconds\n", prof.compute_wait);
+	puts("----------------------------------------");
   }
 
   finalize();
@@ -676,9 +678,11 @@ void init( int *argc , char ***argv ) {
 
   //If I'm the main process in MPI, display some grid information
   if (mainproc) {
-    printf( "nx_glob, nz_glob: %d %d\n", nx_glob, nz_glob);
-    printf( "dx,dz: %lf %lf\n",dx,dz);
-    printf( "dt: %lf\n",dt);
+    puts("----------------------------------------");
+    printf( "nx_glob, nz_glob: %5d %5d\n", nx_glob, nz_glob);
+    printf( "nx,nz           : %5d %5d\n", nx,nz);
+    printf( "dt              : %0.5lf\n",dt);
+    puts("----------------------------------------");
   }
   //Want to make sure this info is displayed before further output
   ierr = MPI_Barrier(MPI_COMM_WORLD);

@@ -392,7 +392,7 @@ int main(int argc, char **argv) {
     }
   }
   if (mainproc) {
-	  printf(">> time: %0.3f seconds\n", MPI_Wtime() - t_start);
+    printf(">> time: %0.3f seconds\n", MPI_Wtime() - t_start);
   }
 
   //Final reductions for mass, kinetic energy, and total energy
@@ -1182,15 +1182,17 @@ void init( int *argc , char ***argv ) {
 
   //If I'm the main process in MPI, display some grid information
   if (mainproc) {
+    puts("----------------------------------------");
     printf( "nx_glob, nz_glob: %5d %5d\n", nx_glob, nz_glob);
     printf( "nx,nz           : %5d %5d\n", nx,nz);
     printf( "nxh,nxd         : %5d %5d [%d,%d]\n", nxh,nxd,nxdl,nxdr);
     printf( "dx,dz           : %5.3lf %5.3lf\n",dx,dz);
     printf( "dt              : %0.5lf\n",dt);
-
+    puts("----------------------------------------");
 	printf( "state      : %5d [%5d+2*%d] x %5d [%5d+2*%d] x %d\n",     nx  +2*hs, nx,   hs, nz+2*hs, nz, hs, NUM_VARS);
 	printf( "state host : %5d [%5d+2*%d] x %5d [%5d+2*%d] x %d\n",     nxh +2*hs, nxh,  hs, nz+2*hs, nz, hs, NUM_VARS);
 	printf( "state  dpu : %5d [%5d+2*%d] x %5d [%5d+2*%d] x %d x 2\n", nxdl+2*hs, nxdl, hs, nz+2*hs, nz, hs, NUM_VARS);
+    puts("----------------------------------------");
   }
   //Want to make sure this info is displayed before further output
   ierr = MPI_Barrier(MPI_COMM_WORLD);
