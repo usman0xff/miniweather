@@ -1182,15 +1182,15 @@ void init( int *argc , char ***argv ) {
 
   //If I'm the main process in MPI, display some grid information
   if (mainproc) {
-    printf( "nx_glob, nz_glob: %d %d\n", nx_glob, nz_glob);
-    printf( "nx,nz: %d %d\n", nx,nz);
-    printf( "nxh,nxd: %d %d [%d,%d]\n", nxh,nxd,nxdl,nxdr);
-    printf( "dx,dz: %lf %lf\n",dx,dz);
-    printf( "dt: %lf\n",dt);
+    printf( "nx_glob, nz_glob: %5d %5d\n", nx_glob, nz_glob);
+    printf( "nx,nz           : %5d %5d\n", nx,nz);
+    printf( "nxh,nxd         : %5d %5d [%d,%d]\n", nxh,nxd,nxdl,nxdr);
+    printf( "dx,dz           : %5.3lf %5.3lf\n",dx,dz);
+    printf( "dt              : %0.5lf\n",dt);
 
-	printf( "state : %3d [%3d+2*%d] x %3d [%3d+2*%d] x %d\n",     nx  +2*hs, nx,   hs, nz+2*hs, nz, hs, NUM_VARS);
-	printf( "stateh: %3d [%3d+2*%d] x %3d [%3d+2*%d] x %d\n",     nxh +2*hs, nxh,  hs, nz+2*hs, nz, hs, NUM_VARS);
-	printf( "stated: %3d [%3d+2*%d] x %3d [%3d+2*%d] x %d x 2\n", nxdl+2*hs, nxdl, hs, nz+2*hs, nz, hs, NUM_VARS);
+	printf( "state      : %5d [%5d+2*%d] x %5d [%5d+2*%d] x %d\n",     nx  +2*hs, nx,   hs, nz+2*hs, nz, hs, NUM_VARS);
+	printf( "state host : %5d [%5d+2*%d] x %5d [%5d+2*%d] x %d\n",     nxh +2*hs, nxh,  hs, nz+2*hs, nz, hs, NUM_VARS);
+	printf( "state  dpu : %5d [%5d+2*%d] x %5d [%5d+2*%d] x %d x 2\n", nxdl+2*hs, nxdl, hs, nz+2*hs, nz, hs, NUM_VARS);
   }
   //Want to make sure this info is displayed before further output
   ierr = MPI_Barrier(MPI_COMM_WORLD);
