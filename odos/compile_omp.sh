@@ -1,20 +1,20 @@
 # usage: sh compile.sh app.c
 
-#APP=$1
-CLANG=/global/home/users/mbenito/scratch/odos/ODOS/install/bin/clang 
-
-
-OMPI=/global/home/users/mbenito/scratch/odos/ompi-x86_64/install
+#CLANG=/global/home/users/mbenito/scratch/odos/ODOS/install/bin/clang 
+#OMPI=/global/home/users/mbenito/scratch/odos/ompi-x86_64/install
+CLANG=$1/bin/clang
+OMPI=$2
+PARALLEL_NETCDF=$3
 
 CC=${OMPI}/bin/mpicc
 INC=${OMPI}/include
 
 #OUT=${APP%.c*}
 
-NX=16384
-NZ=8192
+NX=4096
+NZ=2048
 DATA_SPEC="DATA_SPEC_THERMAL"                                         
-SIM_TIME=1
+SIM_TIME=2
 OUT_FREQ=-1
 
 MACROS="-D_NX=${NX} -D_NZ=${NZ} -D_SIM_TIME=${SIM_TIME} -D_OUT_FREQ=${OUT_FREQ} -D_DATA_SPEC=${DATA_SPEC}"
@@ -22,7 +22,6 @@ MACROS="-D_NX=${NX} -D_NZ=${NZ} -D_SIM_TIME=${SIM_TIME} -D_OUT_FREQ=${OUT_FREQ} 
 export BLUEFIELD_SYSROOT=/global/software/centos-8.x86_64/modules/tools/gcc-arm/8.3/aarch64-linux-gnu/libc
 export BLUEFIELD_GCC_TOOLCHAIN=/global/software/centos-8.x86_64/modules/tools/gcc-arm/8.3
 
-PARALLEL_NETCDF=/global/home/users/mbenito/opt/pnetcdf-x86_64
 
 set -x
 OMPI_CC=$CLANG $CC ${MACROS} -I${INC} miniWeather_mpi_odos_omp.c -o miniWeather_mpi_odos_omp -fopenmp -fopenmp-targets=aarch64-unknown-linux \
